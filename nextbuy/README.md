@@ -1,0 +1,63 @@
+# NextBuy - WARIBANA
+
+Ce dépot contient un Projet de Data Science autour de gestion de catalogue de vente.
+<br>
+Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Construction de modèles -> Dashboard Dash.
+
+## Contenu du dépot
+
+
+
+## Prérequis
+
+- `python3`
+- `pip`
+
+## Installation & Lancement
+```bash
+### Installation
+
+# Clôner le dépot
+git clone git@github.com:EpitechBachelorPromo2028/B-DAT-201-PAR-2-1-nextbuy-1.git
+# Aller dans le répertoire
+cd git@github.com:EpitechBachelorPromo2028/B-DAT-201-PAR-2-1-nextbuy-1.git
+
+### Créer l'environnement virtuel & installer les dépendances
+
+# Créer l'environnement virtuel
+python3 -m venv .venv
+# Lancer l'environnement virtuel
+source .venv/bin/activate
+# Installer les dépendances
+pip install -r requirements.txt
+
+### Lancement
+
+# Lancer l'environnement virtuel avec les dépendances
+source .venv/bin/activate
+# Lancer l'application Dash
+python app.py
+# Suivre l'URL local
+http://localhost:8501/ # par défault
+```
+
+## Utilisation de l'app
+
+L'application propose :
+- Un **dashboard** avec différentes *charts* de visualisation
+- Un *menu déroulant* regroupant l'ensemble des différentes **données accessibles**
+- Des **KPIs** indicateurs de *données clés*
+- Des **filtres** par *périodes / rayons / produits*
+- Un **module de prédiction** <!--directement rattaché à la *Search Bar*-->
+<!--- Différents boutons *d'export* en Image ou PDF déjà prêt pour les rapports-->
+
+## Qualité
+- Formattage des fichiers python avec **ruff**
+```bash
+source .venv/bin/activate
+ruff check .
+```
+
+## Licence
+
+Contributeurs : [Amed Bakayoko](), [Ahmed Nour Meziane](), [Falana Yohann]()
