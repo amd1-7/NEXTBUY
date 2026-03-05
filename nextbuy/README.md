@@ -5,8 +5,25 @@ Ce dépot contient un Projet de Data Science autour de gestion de catalogue de v
 Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Construction de modèles -> Dashboard Dash.
 
 ## Contenu du dépot
-
-
+```bash
+.
+└── nextbuy                     # Dossier projet
+    ├── README.md               # Documentation du projet
+    ├── app.py                  # Dashboard Dash
+    ├── catalogue.parquet       # Données pré-processées
+    ├── notebook.ipynb          # Notebook EDA
+    ├── requirements.txt        # Dépendances Python
+    ├── assets                  # Dossier dashboard
+    │   ├── dashboard.css       # Stylisation Dashboard
+    │   ├── dashboard.html      # Html Dashboard
+    │   └── dashboard.js        # Animations/gestion Dashboard
+    └── data                    # Données brutes (non répertoriées)
+        ├── aisles.csv          # Données brutes aisles
+        ├── departments.csv     # Données brutes departments
+        ├── order_products.csv  # Données brutes order_products
+        ├── orders.csv          # Données brutes orders
+        └── products.csv        # Données brutes products
+```
 
 ## Prérequis
 
