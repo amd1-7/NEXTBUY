@@ -77,4 +77,4 @@ ruff check .
 
 ## Licence
 
-Contributeurs : [Amed Bakayoko](), [Ahmed Nour Meziane](), [Falana Yohann]()
+Contributeurs :  [Amed Bakayoko](https://github.com/amd1-7), [Ahmed Nour Meziane](https://github.com/ahmednourmeziane48-ui), [Yohann Falana](https://github.com/yohanntazei)
