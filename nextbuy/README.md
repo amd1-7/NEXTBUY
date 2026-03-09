@@ -2,22 +2,22 @@
 
 Ce dépot contient un Projet de Data Science autour de gestion de catalogue de vente.
 <br>
-Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Construction de modèles -> Dashboard Dash.
+Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Construction de modèles -> Dashboard.
 
 ## Contenu du dépot
 ```bash
 .
-└── nextbuy                     # Dossier projet
+└── nextbuy/                    # Dossier projet
     ├── README.md               # Documentation du projet
     ├── app.py                  # Dashboard Dash
     ├── catalogue.parquet       # Données pré-processées
-    ├── notebook.ipynb          # Notebook EDA
+    ├── notebook.ipynb          # Notebook EDA + ML
     ├── requirements.txt        # Dépendances Python
-    ├── assets                  # Dossier dashboard
-    │   ├── dashboard.css       # Stylisation Dashboard
-    │   ├── dashboard.html      # Html Dashboard
-    │   └── dashboard.js        # Animations/gestion Dashboard
-    └── data                    # Données brutes (non répertoriées)
+    ├── assets/                 # Dossier dashboard frontend
+    │   ├── dashboard.css       # CSS Dashboard
+    │   ├── dashboard.html      # HTML Dashboard
+    │   └── dashboard.js        # JS (Animations/logiques) Dashboard
+    └── data/                   # Données brutes (non répertoriées)
         ├── aisles.csv          # Données brutes aisles
         ├── departments.csv     # Données brutes departments
         ├── order_products.csv  # Données brutes order_products
@@ -54,8 +54,7 @@ pip install -r requirements.txt
 source .venv/bin/activate
 # Lancer l'application Dash
 python app.py
-# Suivre l'URL local
-http://localhost:8501/ # par défault
+# Suivre l'URL local -> http://localhost:8501/ - par défault
 ```
 
 ## Utilisation de l'app
@@ -77,4 +76,4 @@ ruff check .
 
 ## Licence
 
-Contributeurs : [Amed Bakayoko](), [Ahmed Nour Meziane](), [Falana Yohann]()
+Contributeurs :  [Amed Bakayoko](https://github.com/amd1-7), [Ahmed Nour Meziane](https://github.com/ahmednourmeziane48-ui), [Yohann Falana](https://github.com/yohanntazei)
