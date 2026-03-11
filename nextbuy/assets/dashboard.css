@@ -358,6 +358,15 @@ footer {
   overflow: hidden;
 }
 
+/* ANCHORS */
+#data-d {
+  scroll-margin-top: 155px;
+}
+
+#ml-d {
+  scroll-margin-top: 85px;
+}
+
 /* HEADER */
 .main-header {
   position: fixed;
@@ -442,7 +451,7 @@ footer {
 
 .kpi-card {
   width: 330px;
-  height: 112px;
+  height: 135px;
   border-radius: 12px;
   padding: 16px;
   position: relative;

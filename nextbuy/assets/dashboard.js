@@ -25,6 +25,7 @@ const DS = {
     thrush:       "#00cec9",
     cyan:         "#00fff0",
     yelloworange: "#e96e12",
+    techotech:    "#1f2a33",
   },
 
   f: {
@@ -135,6 +136,47 @@ const DS = {
       ${Math.round(lo[0] + (hi[0]-lo[0])*f)},
       ${Math.round(lo[1] + (hi[1]-lo[1])*f)},
       ${Math.round(lo[2] + (hi[2]-lo[2])*f)})`;
+  },
+
+  ocean(n) {
+    const stops = [
+      [ 72, 220, 106],
+      [ 93, 210, 255],
+      [ 44, 187, 231],
+      [  1, 144, 254],
+      [106, 113, 230],
+      [106, 113, 229],
+    ];
+    return Array.from({ length: n }, (_, i) => {
+      const t  = (i / Math.max(n - 1, 1)) * (stops.length - 1);
+      const lo = stops[Math.floor(t)];
+      const hi = stops[Math.min(Math.ceil(t), stops.length - 1)];
+      const f  = t - Math.floor(t);
+      return `rgba(
+        ${Math.round(lo[0] + (hi[0]-lo[0])*f)},
+        ${Math.round(lo[1] + (hi[1]-lo[1])*f)},
+        ${Math.round(lo[2] + (hi[2]-lo[2])*f)},0.9)`;
+    });
+  },
+
+  cherryCrayola(n) {
+    const stops = [
+      [237, 113,  28],
+      [230,  85,  72],
+      [214,  42, 140],
+      [200,  14, 192],
+      [219,   7, 240],
+    ];
+    return Array.from({ length: n }, (_, i) => {
+      const t  = (i / Math.max(n - 1, 1)) * (stops.length - 1);
+      const lo = stops[Math.floor(t)];
+      const hi = stops[Math.min(Math.ceil(t), stops.length - 1)];
+      const f  = t - Math.floor(t);
+      return `rgba(
+        ${Math.round(lo[0] + (hi[0]-lo[0])*f)},
+        ${Math.round(lo[1] + (hi[1]-lo[1])*f)},
+        ${Math.round(lo[2] + (hi[2]-lo[2])*f)},0.9)`;
+    });
   },
 };
 
@@ -475,23 +517,7 @@ function buildFilterBar() {
       box-shadow: 0 1px 4px rgba(0,0,0,0.06);
       transition: background 0.15s;">
       Réinitialiser
-    </button>
-
-    <!-- Lignes lues JSON -->
-    <div style="margin-left:auto; display:flex; flex-direction:column;
-                align-items:flex-end; gap:3px;">
-      <span style="
-        font-family:'Inter',sans-serif; font-size:9px; font-weight:600;
-        letter-spacing:0.06em; color:#96969d; text-transform:uppercase">
-        Lignes actives lues
-      </span>
-      <span id="f-count" style="
-        font-family:'Fragment Mono', monospace;
-        font-size:16px; letter-spacing:-0.05em;
-        color:#96969d;">
-        ${DS.fmt(ROWS.product_name.length)}
-      </span>
-    </div>`;
+    </button>`;
 
   anchor.parentNode.insertBefore(bar, anchor);
 
@@ -527,7 +553,7 @@ function chartBestSellers(idx) {
   const top    = topN(groupCount(idx, "product_name"), 10);
   const labels = top.map(([k]) => k);
   const values = top.map(([, v]) => v);
-  const colors = DS.viridis(labels.length);
+  const colors = DS.ocean(labels.length);
   const cfg = {
     barThickness: 16,
     borderRadius: { topRight: 7, bottomRight: 7 },
@@ -866,7 +892,7 @@ function chartAjouteEnPremier(idx) {
   const top      = topN(groupCount(firstIdx, "product_name"), 10);
   const labels   = top.map(([k]) => k);
   const values   = top.map(([, v]) => v);
-  const colors   = DS.rocket(labels.length);
+  const colors   = DS.ocean(labels.length);
   const ctx = getCtx("Ajouté en 1er", ".chart-card-lsw-graph");
   if (!ctx) return;
 
@@ -1159,7 +1185,7 @@ function chartSodas(idx) {
           {
             label:           "Sodas",
             data:            sodas,
-            backgroundColor: DS.alpha("#FF006E", 0.88),
+            backgroundColor: DS.alpha("#8338EC", 0.88),
             borderRadius:    { topRight: 6, bottomRight: 6, topLeft: 6, bottomLeft: 6 },
             stack:           "bev",
           },
@@ -1235,7 +1261,7 @@ function chartTopRachetes(idx) {
 
   const labels = rates.map(r => r.p);
   const values = rates.map(r => +r.rate.toFixed(1));
-  const colors = DS.magma(labels.length).reverse();
+  const colors = DS.cherryCrayola(labels.length).reverse();
 
   const ctx = getCtx("top10-rachete", ".chart-card-xls-graph");
   if (!ctx) return;
@@ -1284,7 +1310,7 @@ function chartTopRachetes(idx) {
           const { ctx: c } = this;
           c.save();
           c.font         = `700 9px ${DS.f.fragmentMono}`;
-          c.fillStyle    = DS.c.malachite;
+          c.fillStyle    = DS.c.techotech;
           c.textBaseline = "middle";
 
           this.getDatasetMeta(0).data.forEach((bar, i) => {
