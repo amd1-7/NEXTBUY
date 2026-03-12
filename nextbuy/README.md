@@ -10,13 +10,14 @@ Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Cons
 └── nextbuy/                    # Dossier projet
     ├── README.md               # Documentation du projet
     ├── app.py                  # Dashboard Dash
-    ├── catalogue.parquet       # Données pré-processées
+    ├── catalogue.parquet       # Données pré-processées (après Notebook)
     ├── notebook.ipynb          # Notebook EDA + ML
     ├── requirements.txt        # Dépendances Python
     ├── assets/                 # Dossier dashboard frontend
     │   ├── dashboard.css       # CSS Dashboard
     │   ├── dashboard.html      # HTML Dashboard
-    │   └── dashboard.js        # JS (Animations/logiques) Dashboard
+    │   ├── dashboard.js        # JS (Animations/logiques) Dashboard
+    │   └── dashboard_data.json # Données pour le Dashboard (après Run Notebook)
     └── data/                   # Données brutes (non répertoriées)
         ├── aisles.csv          # Données brutes aisles
         ├── departments.csv     # Données brutes departments
@@ -38,7 +39,7 @@ Après Nettoyage et Exploration des données -> Analyse et Visualisation -> Cons
 git clone git@github.com:EpitechBachelorPromo2028/B-DAT-201-PAR-2-1-nextbuy-1.git
 # Aller dans le répertoire
 cd git@github.com:EpitechBachelorPromo2028/B-DAT-201-PAR-2-1-nextbuy-1.git
-
+cd nextbuy/
 ### Créer l'environnement virtuel & installer les dépendances
 
 # Créer l'environnement virtuel
@@ -52,9 +53,11 @@ pip install -r requirements.txt
 
 # Lancer l'environnement virtuel avec les dépendances
 source .venv/bin/activate
+# Lancer le Notebook - un dossier data/ (contenant les .csv doit exister)
+jupyter nbconvert --to notebook --execute --inplace notebook.ipynb
 # Lancer l'application Dash
 python app.py
-# Suivre l'URL local -> http://localhost:8501/ - par défault
+# Suivre l'URL local -> http://localhost:8500/ - par défault
 ```
 
 ## Utilisation de l'app
@@ -67,12 +70,6 @@ L'application propose :
 - Un **module de prédiction** <!--directement rattaché à la *Search Bar*-->
 <!--- Différents boutons *d'export* en Image ou PDF déjà prêt pour les rapports-->
 
-## Qualité
-- Formattage des fichiers python avec **ruff**
-```bash
-source .venv/bin/activate
-ruff check .
-```
 
 ## Licence
 

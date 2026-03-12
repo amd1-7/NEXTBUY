@@ -190,6 +190,8 @@ Chart.defaults.maintainAspectRatio    = false;
 
 // ETAT 
 let ROWS = null;
+let ML   = null;
+let PRED = null;
 
 const FILTERS = {
   department: null,
@@ -197,15 +199,27 @@ const FILTERS = {
   period:     null,
 };
 
+const FILTERS_ML = {
+  dow:        null,
+  department: null,
+};
+
 const CHARTS = {}; 
 
 // DATA 
 async function fetchData() {
   try {
-    const resp = await fetch("../data/dashboard_data.json");
+    const resp = await fetch("../assets/dashboard_data.json");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     const rows = data.rows || data;
+
+    ML   = data.ml_results  || null;
+    PRED = data.predictions || null;
+
+    if (ML)   console.log(`ML chargé  meilleur modèle : ${ML.best_model}`);
+    if (PRED) console.log(`Prédictions chargées  ${Object.keys(PRED).join(", ")}`);
+
     console.log(`WARIBANA — ${rows.product_name.length.toLocaleString()} lignes chargées`);
 
     if (!rows.is_organic) {
@@ -507,7 +521,7 @@ function buildFilterBar() {
     <!-- Réinitialiser -->
     <button id="f-reset" style="
       background: rgba(255,255,255,0.92);
-      border: 1px solid #dadada;
+      border: 1px solid #5b5b65;
       border-radius: 8px;
       padding: 6px 16px;
       font-family: 'Inter', sans-serif;
@@ -1342,7 +1356,517 @@ function chartTopRachetes(idx) {
     </p>`;
 }
 
-// REFRESH
+
+// MMACHINE LEARNING - MDOELES - PREDICTIONS
+// Filtres ML Prédictions
+function buildFilterBarML() {
+  if (document.getElementById("filter-bar-ml")) return;
+
+  const anchor = document.getElementById("predictions-ml");
+  if (!anchor) return;
+
+  const JOURS = [
+    { v:0, l:"Dimanche" }, { v:1, l:"Lundi"    }, { v:2, l:"Mardi"    },
+    { v:3, l:"Mercredi" }, { v:4, l:"Jeudi"    }, { v:5, l:"Vendredi" },
+    { v:6, l:"Samedi"   },
+  ];
+
+  const SEL_CSS = `
+    background:rgba(255,255,255,0.92);
+    border:1px solid #dfdfdf; border-radius:8px;
+    padding:5px 10px; min-width:148px;
+    font-family:'Inter',sans-serif; font-size:12px; font-weight:500;
+    color:#424141; cursor:pointer; outline:none;
+    box-shadow:0 1px 4px rgba(0,0,0,0.06);`;
+
+  const bar = document.createElement("div");
+  bar.id = "filter-bar-ml";
+  bar.style.cssText = `
+    display:flex; align-items:flex-end; flex-wrap:wrap;
+    gap:16px; padding:22px 35px 0 35px;
+    margin-left:92px; margin-top:20px; margin-bottom:15px;`;
+
+  bar.innerHTML = `
+    <span style="
+      font-family:'Inter',sans-serif; font-size:9px; font-weight:600;
+      letter-spacing:0.06em; color:${DS.c.subGray}; text-transform:uppercase;
+      margin-bottom:8px; align-self:flex-end;padding-bottom:2px;">
+      Filtres prédictions
+    </span>
+
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <label style="
+        font-family:'Inter',sans-serif; font-size:9px; font-weight:600;
+        letter-spacing:0.06em; color:#96969d; text-transform:uppercase"
+        for="ml-f-dow">Jour cible</label>
+      <select id="ml-f-dow" style="${SEL_CSS}">
+        ${JOURS.map(j => `<option value="${j.v}">${j.l}</option>`).join("")}
+      </select>
+    </div>
+
+    <button id="ml-f-reset" style="
+      background:rgba(255,255,255,0.92);
+      border:1px solid ${DS.c.marengo};
+      border-radius:8px;
+      padding:6px 16px;
+      font-family:'Inter',sans-serif;
+      font-size:11px;
+      font-weight:600;
+      letter-spacing:0.06em;
+      color:${DS.c.platinumGray};
+      cursor:pointer;
+      box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      Réinitialiser
+    </button>`;
+
+  anchor.parentNode.insertBefore(bar, anchor);
+
+  document.getElementById("ml-f-dow").addEventListener("change", e => {
+    FILTERS_ML.dow = e.target.value !== "" ? +e.target.value : null;
+    updateMLContext();
+    refreshML();
+  });
+
+  document.getElementById("ml-f-reset").addEventListener("click", () => {
+    FILTERS_ML.dow        = null;
+    FILTERS_ML.department = null;
+    document.getElementById("ml-f-dow").value = "";
+    updateMLContext();
+    refreshML();
+  });
+}
+
+function updateMLContext() {
+  const el = document.getElementById("ml-filter-context");
+  if (!el) return;
+  const JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  const parts = [];
+  if (FILTERS_ML.dow !== null) parts.push(`${JOURS[FILTERS_ML.dow]}`);
+  el.textContent = parts.length
+    ? `Prédictions pour : ${parts.join("  ·  ")}`
+    : "Prédictions | ensemble des données";
+}
+
+
+
+// PREDICTIONS
+// Prédiction 1 - Susceptible d'être rachetés
+function chartPredRachetes() {
+  if (!PRED?.top_rachetes) return;
+
+  const ctx = getCtx("pred-rachetes", ".chart-card-xls-graph");
+  if (!ctx) return;
+
+  const dept = FILTERS_ML.department;
+  const data = Array.isArray(PRED.top_rachetes)
+    ? PRED.top_rachetes
+    : PRED.top_rachetes?.all ?? Object.values(PRED.top_rachetes)[0];
+
+  if (!data?.length) return;
+
+  const labels = data.map(r => r.product_name || r.product);
+  const values = data.map(r => +(r.proba * 100).toFixed(1));
+  const colors = DS.cherryCrayola(labels.length).reverse();
+
+  if (CHARTS.PR) CHARTS.PR.destroy();
+
+  CHARTS.PR = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data:            values,
+        backgroundColor: colors,
+        borderRadius:    { topRight: 6, bottomRight: 6 },
+        borderSkipped:   "left",
+        barThickness:    22,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      layout: { padding: { right: 52 } },
+      plugins: {
+        tooltip: tooltipStyle({
+          title: (i) => i[0].label,
+          label: (i) => `Probabilité de rachat : ${i.parsed.x.toFixed(1)} %`,
+        }),
+      },
+      scales: {
+        x: axisStyle({ label: "Probabilité de rachat (%)", mono: true, fmt: (v) => v + " %", max: 100 }),
+        y: { ticks: { display: false }, grid: { display: false } },
+      },
+      animation: {
+        onComplete() {
+          const { ctx: c } = this;
+          c.save();
+          c.font         = `700 9px ${DS.f.inter}`;
+          c.fillStyle    = DS.c.platinumGray;
+          c.textBaseline = "middle";
+          this.getDatasetMeta(0).data.forEach((bar, i) => {
+            c.textAlign = "right";
+            c.fillText(labels[i], bar.x - 10, bar.y);
+            c.textAlign = "left";
+            c.fillText(values[i] + " %", bar.x + 5, bar.y);
+          });
+          c.restore();
+        },
+      },
+    },
+  });
+
+  const info = document.getElementById("pred-rachetes")?.querySelector(".chart-card-xls-info");
+  if (info) info.innerHTML = `
+    <p class="description" style="color:${DS.c.subGray}; line-height:1.8">
+      Produit #1 : <strong style="color:${DS.c.platinumGray}">${labels[0]}</strong>
+      à <strong style="color:${DS.c.platinumGray}">${values[0]} %</strong>.<br>
+      Prédictions calculées par <strong style="color:${DS.c.platinumGray}">XGBoost</strong>.
+    </p>`;
+}
+
+
+// Prédiction 2 - Top produits par jour
+function renderPredParJour() {
+  if (!PRED?.par_jour) return;
+
+  const card = document.getElementById("pred-par-jour");
+  if (!card) return;
+  const wrap = card.querySelector(".chart-card-xls-graph");
+  if (!wrap) return;
+
+
+  const JOURS_LIST = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  const dowFilter  = FILTERS_ML.dow;
+  const joursAffiches = dowFilter !== null ? [JOURS_LIST[dowFilter]] : JOURS_LIST;
+  const nbCols = joursAffiches.length;
+
+  const COULEURS = [
+    DS.c.persian, DS.c.azure,    DS.c.violet,
+    DS.c.amber,   DS.c.deepPink, DS.c.orange, DS.c.malachite,
+  ];
+
+  wrap.innerHTML = `
+    <div style="
+      display:grid;
+      grid-template-columns:repeat(${nbCols}, 1fr);
+      gap:${nbCols === 1 ? "16px" : "8px"};
+      height:100%; align-items:start; padding:8px 0;">
+
+      ${joursAffiches.map(jour => {
+        const ji      = JOURS_LIST.indexOf(jour);
+        const couleur = COULEURS[ji];
+        const produits = PRED.par_jour[jour] || [];
+
+        return `
+          <div style="display:flex;flex-direction:column;gap:6px">
+
+            <div style="
+              font-family:${DS.f.inter};
+              font-size:${nbCols === 1 ? "13px" : "10px"};
+              font-weight:700; color:${couleur};
+              border-bottom:2px solid ${DS.alpha(couleur, 0.3)};
+              padding-bottom:4px; text-align:center;">
+              ${nbCols === 1 ? jour.toUpperCase() : jour.slice(0,3).toUpperCase()}
+            </div>
+
+            ${produits.map((p, rank) => `
+              <div style="
+                background:${DS.alpha(couleur, rank === 0 ? 0.1 : 0.04)};
+                border-radius:6px;
+                padding:${nbCols === 1 ? "8px 12px" : "6px 8px"};">
+
+                <div style="
+                  font-family:${DS.f.inter};
+                  font-size:${nbCols === 1 ? "11px" : "9px"};
+                  font-weight:600; color:${DS.c.platinumGray};
+                  margin-bottom:3px;
+                  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${rank === 0 ? "#1" : rank === 1 ? "#2" : "#3"} ${p.product}
+                </div>
+
+                <div style="height:3px;border-radius:2px;background:rgba(0,0,0,0.07)">
+                  <div style="
+                    height:3px;border-radius:2px;
+                    width:${(p.proba*100).toFixed(0)}%;
+                    background:${couleur}">
+                  </div>
+                </div>
+
+                <div style="
+                  font-family:${DS.f.fragmentMono};
+                  font-size:8px; color:${DS.c.subGray};
+                  margin-top:2px; text-align:right;">
+                  ${(p.proba*100).toFixed(1)} %
+                </div>
+              </div>`
+            ).join("")}
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+// Résultats des modèles
+function renderMLScores() {
+  if (!ML) return;
+
+  const card = document.getElementById("ml-scores");
+  if (!card) return;
+
+  const modeles = {
+    "XGBoost":   ML.xgboost,
+    "LinearSVC": ML.linear_svc,
+  };
+
+  const COLORS = {
+    "XGBoost":   DS.c.electrician,
+    "LinearSVC": DS.c.yelloworange,
+  };
+
+  card.innerHTML = `
+    <div style="
+      display:flex; gap:16px; flex-wrap:wrap; padding:12px 0;">
+
+      ${Object.entries(modeles).map(([nom, scores]) => {
+        if (!scores) return "";
+
+        const isBest = ML.best_model === nom ||
+                       ML.best_model.toLowerCase().replace(/\s/g,"_") ===
+                       nom.toLowerCase().replace(/\s/g,"_");
+        const color  = COLORS[nom];
+        const accPct = (scores.accuracy * 100).toFixed(1);
+        const aucVal = scores.auc_roc.toFixed(3);
+
+        return `
+          <div style="
+            flex:1; min-width:180px;
+            border:1.5px solid ${isBest ? color : "#96969d"};
+            border-radius:12px; padding:16px 20px;
+            position:relative;
+            margin-top: 30px;
+            background:${isBest ? DS.alpha(color, 0.05) : "rgba(255,255,255,0.9)"}">
+
+            ${isBest ? `
+              <span style="
+                position:absolute; top:-10px; right:12px;
+                background:${color}; color:#fff;
+                font-family:${DS.f.inter}; font-size:9px; font-weight:700;
+                letter-spacing:0.08em; padding:2px 8px; border-radius:20px;">
+                MEILLEUR
+              </span>` : ""}
+
+            <div style="
+              font-family:${DS.f.inter}; font-size:13px; font-weight:700;
+              color:${DS.c.platinumGray}; margin-bottom:14px;">
+              ${nom}
+            </div>
+
+            <div style="margin-bottom:10px">
+              <div style="
+                display:flex; justify-content:space-between;
+                font-family:${DS.f.inter}; font-size:10px;
+                color:${DS.c.subGray}; margin-bottom:4px;">
+                <span>Accuracy</span>
+                <strong style="color:${DS.c.platinumGray}">${accPct} %</strong>
+              </div>
+              <div style="height:5px;border-radius:3px;background:rgba(0,0,0,0.07)">
+                <div style="height:5px;border-radius:3px;width:${accPct}%;background:${color}"></div>
+              </div>
+            </div>
+
+            <div>
+              <div style="
+                display:flex; justify-content:space-between;
+                font-family:${DS.f.inter}; font-size:10px;
+                color:${DS.c.subGray}; margin-bottom:4px;">
+                <span>AUC-ROC</span>
+                <strong style="color:${DS.c.platinumGray}">${aucVal}</strong>
+              </div>
+              <div style="height:5px;border-radius:3px;background:rgba(0,0,0,0.07)">
+                <div style="height:5px;border-radius:3px;width:${(scores.auc_roc*100).toFixed(1)}%;background:${color}"></div>
+              </div>
+            </div>
+
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+
+// Courbe ROC
+function chartROC() {
+  if (!ML?.roc_curves) return;
+
+  const ctx = getCtx("ml-roc", ".chart-card-xls-graph");
+  if (!ctx) return;
+
+  const COLORS = {
+    "XGBoost":   DS.c.electrician,
+    "LinearSVC": DS.c.yelloworange,
+  };
+
+  const calcAUC = (fpr, tpr) => {
+    let a = 0;
+    for (let i = 1; i < fpr.length; i++)
+      a += (fpr[i] - fpr[i-1]) * (tpr[i] + tpr[i-1]) / 2;
+    return a;
+  };
+
+  const subsample = (arr, n = 300) => {
+    const step = Math.max(1, Math.floor(arr.length / n));
+    return arr.filter((_, i) => i % step === 0);
+  };
+
+  const datasets = Object.entries(ML.roc_curves).map(([nom, curve]) => {
+    const fpr    = subsample(curve.fpr);
+    const tpr    = subsample(curve.tpr);
+    const aucVal = calcAUC(curve.fpr, curve.tpr).toFixed(3);
+
+    return {
+      label:           `${nom}  (AUC = ${aucVal})`,
+      data:            fpr.map((x, i) => ({ x, y: tpr[i] })),
+      borderColor:     COLORS[nom] || DS.c.subGray,
+      backgroundColor: "transparent",
+      borderWidth:     2.5,
+      pointRadius:     0,
+      tension:         0.1,
+      showLine:        true,
+    };
+  });
+
+  datasets.push({
+    label:       "Aléatoire  (AUC = 0.500)",
+    data:        [{ x:0, y:0 }, { x:1, y:1 }],
+    borderColor: "rgba(0,0,0,0.18)",
+    borderDash:  [6, 4],
+    borderWidth: 1,
+    pointRadius: 0,
+    showLine:    true,
+  });
+
+  if (CHARTS.ROC) CHARTS.ROC.destroy();
+
+  CHARTS.ROC = new Chart(ctx, {
+    type: "scatter",
+    data: { datasets },
+    options: {
+      plugins: {
+        legend: {
+          display:  true,
+          position: "bottom",
+          labels: {
+            color:    DS.c.marengo,
+            font:     { family: DS.f.inter, size: 10 },
+            boxWidth: 14,
+          },
+        },
+        tooltip: tooltipStyle({
+          title: () => "",
+          label: (i) => `  FPR ${i.parsed.x.toFixed(2)}  ·  TPR ${i.parsed.y.toFixed(2)}`,
+        }),
+      },
+      scales: {
+        x: axisStyle({ label: "Taux de faux positifs", min: 0, max: 1 }),
+        y: axisStyle({ label: "Taux de vrais positifs", min: 0, max: 1.02 }),
+      },
+    },
+  });
+
+  const bestAUC = ML.roc_curves[ML.best_model]
+    ? calcAUC(ML.roc_curves[ML.best_model].fpr, ML.roc_curves[ML.best_model].tpr).toFixed(3)
+    : "—";
+  const info = document.getElementById("ml-roc")?.querySelector(".chart-card-xls-info");
+  if (info) info.innerHTML = `
+    <p class="description" style="color:${DS.c.subGray}; line-height:1.8">
+      Meilleur modèle : <strong style="color:${DS.c.platinumGray}">${ML.best_model}</strong>
+      * AUC <strong style="color:${DS.c.platinumGray}">${bestAUC}</strong>.<br>
+      Plus la courbe s'approche du coin supérieur gauche, meilleur est le modèle.
+    </p>`;
+}
+
+
+// XGBoost Importance des Features
+function chartFeatureImportance() {
+  if (!ML?.top_features) return;
+
+  const ctx = getCtx("ml-features", ".chart-card-xls-graph");
+  if (!ctx) return;
+
+  const labels = ML.top_features.map(f => f.feature);
+  const values = ML.top_features.map(f => +(f.importance * 100).toFixed(2));
+  const colors = DS.ocean(labels.length);
+
+  if (CHARTS.FI) CHARTS.FI.destroy();
+
+  CHARTS.FI = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data:            values,
+        backgroundColor: colors,
+        borderRadius:    { topRight: 6, bottomRight: 6 },
+        borderSkipped:   "left",
+        barThickness:    18,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      layout: { padding: { right: 50 } },
+      plugins: {
+        tooltip: tooltipStyle({
+          title: (i) => i[0].label,
+          label: (i) => `Importance : ${i.parsed.x.toFixed(2)} %`,
+        }),
+      },
+      scales: {
+        x: axisStyle({ label: "Importance (%)", mono: true, fmt: (v) => v + " %" }),
+        y: { ticks: { display: false }, grid: { display: false } },
+      },
+      animation: {
+        onComplete() {
+          const { ctx: c } = this;
+          c.save();
+          c.font         = `700 9px ${DS.f.inter}`;
+          c.fillStyle    = DS.c.platinumGray;
+          c.textBaseline = "middle";
+          this.getDatasetMeta(0).data.forEach((bar, i) => {
+            c.textAlign = "left";
+            c.fillText(labels[i], bar.x + 40, bar.y);
+            c.textAlign = "left";
+            c.fillText(values[i] + "%", bar.x + 5, bar.y);
+          });
+          c.restore();
+        },
+      },
+    },
+  });
+
+  const info = document.getElementById("ml-features")?.querySelector(".chart-card-xls-info");
+  if (info) info.innerHTML = `
+    <p class="description" style="color:${DS.c.subGray}; line-height:1.8">
+      Feature la plus déterminante :
+      <strong style="color:${DS.c.platinumGray}">${labels[0]}</strong>
+      (${values[0]} %).<br>
+      Calculé par XGBoost sur le jeu de test.
+    </p>`;
+}
+
+// REFRESH ML
+
+function refreshML() {
+  const fns = [
+    ["MLScores",          renderMLScores],
+    ["ROC",               chartROC],
+    ["FeatureImportance", chartFeatureImportance],
+    ["PredRachetes",      chartPredRachetes],
+    ["PredParJour",       renderPredParJour],
+  ];
+  fns.forEach(([name, fn]) => {
+    try { fn(); } catch (e) { console.error(`ML ${name} :`, e); }
+  });
+}
+
+
+// REFRESH DATA
 
 function refreshAll() {
   const idx     = getIdx();
@@ -1371,8 +1895,12 @@ function refreshAll() {
 async function init() {
   ROWS = await fetchData();
   if (!ROWS) return;
+
   buildFilterBar();
+  if (ML || PRED) buildFilterBarML();
+
   refreshAll();
+  refreshML();
 }
 
 document.addEventListener("DOMContentLoaded", init);

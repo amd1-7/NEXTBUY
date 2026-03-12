@@ -9,3 +9,4 @@ pyarrow
 jupyter
 ruff
 ipykernel
+xgboost
